@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Dashboard</h2>
+<div class="grid">
+  <div class="card">
+    <h3>Today's Intake</h3>
+    <p class="big">{{ total_cal }} kcal</p>
+  </div>
+  <div class="card">
+    <h3>Today's Burn</h3>
+    <p class="big">{{ burned }} kcal</p>
+  </div>
+  <div class="card">
+    <h3>Quick Actions</h3>
+    <a class="smallbtn" href="{{ url_for('diet') }}">Add Diet</a>
+    <a class="smallbtn" href="{{ url_for('workout') }}">Add Workout</a>
+  </div>
+</div>
+{% endblock %}

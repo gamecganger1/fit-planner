@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Profile</h2>
+<form method= "post" class="card form">
+  <label>Full name <input name="fullname" value="{{ user.fullname }}"></label>
+  <label>Height (cm) <input name="height_cm" value="{{ user.height_cm }}"></label>
+  <label>Weight (kg) <input name="weight_kg" value="{{ user.weight_kg }}"></label>
+  <label>Goal <input name="goal" value="{{ user.goal }}"></label>
+  <label>Diet Type
+    <select name="diet_type">
+      <option value="Veg" {% if user.diet_type=='Veg' %}selected{% endif %}>Veg</option>
+      <option value="Non-Veg" {% if user.diet_type=='Non-Veg' %}selected{% endif %}>Non-Veg</option>
+      <option value="Vegan" {% if user.diet_type=='Vegan' %}selected{% endif %}>Vegan</option>
+    </select>
+  </label>
+  <button class="btn" type="submit">Save</button>
+</form>
+{% endblock %}

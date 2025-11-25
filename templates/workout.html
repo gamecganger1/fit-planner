@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Workout Planner</h2>
+
+<div class="card">
+  <form id="workoutForm" class="form">
+    <div class="form-row">
+      <label>Date <input type="date" id="workoutDate" /></label>
+      <label>
+        Exercise 
+        <div class="search-container">
+          <input id="exercise" list="exerciseSuggestions" required placeholder="Choose exercise...">
+          <datalist id="exerciseSuggestions"></datalist>
+        </div>
+      </label>
+      <label>Duration (min) <input id="duration" type="number" step="0.1" min="0"></label>
+    </div>
+    <div class="exercise-details">
+      <p id="exerciseDescription" class="exercise-description"></p>
+      <div class="calories-estimate">
+        <label>Estimated Calories <input id="wcalories" type="number" step="0.1" readonly></label>
+        <small class="estimate-note">Based on average intensity. Actual calories may vary.</small>
+      </div>
+    </div>
+    <button class="btn" type="submit">Add Workout</button>
+  </form>
+</div>
+
+  <div class="card">
+    <h3>Daily Activity Summary</h3>
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div class="stat-label">Total Calories Burned</div>
+        <div class="stat-value" id="totalBurned">0</div>
+        <div class="stat-unit">kcal</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Total Duration</div>
+        <div class="stat-value" id="totalDuration">0</div>
+        <div class="stat-unit">minutes</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Completed Exercises</div>
+        <div class="stat-value" id="completedCount">0</div>
+        <div class="stat-unit">workouts</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Today's Exercises</h3>
+    <label>View date <input type="date" id="viewWorkDate"></label>
+    <ul id="workoutList" class="workout-list"></ul>
+  </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const today = new Date().toISOString().slice(0,10);
+  document.getElementById('workoutDate').value = today;
+  document.getElementById('viewWorkDate').value = today;
+  loadWorkouts(today);
+
+  // Setup exercise suggestions
+  const exerciseSuggestions = document.getElementById('exerciseSuggestions');
+  Object.keys(exerciseDatabase).forEach(exercise => {
+    const option = document.createElement('option');
+    option.value = exercise;
+    exerciseSuggestions.appendChild(option);
+  });
+
+  // Auto-calculate calories when exercise or duration changes
+  document.getElementById('exercise').addEventListener('input', updateCalories);
+  document.getElementById('duration').addEventListener('input', updateCalories);
+
+  function updateCalories() {
+    const exerciseName = document.getElementById('exercise').value.toLowerCase();
+    const duration = parseFloat(document.getElementById('duration').value) || 0;
+    const exercise = exerciseDatabase[exerciseName];
+
+    if (exercise) {
+      // Show exercise description
+      document.getElementById('exerciseDescription').textContent = exercise.description;
+      
+      // Calculate calories
+      const calories = exercise.calories * duration;
+      document.getElementById('wcalories').value = calories.toFixed(1);
+
+      // Add visual feedback
+      document.querySelector('.exercise-details').classList.add('active');
+    } else {
+      document.getElementById('exerciseDescription').textContent = '';
+      document.getElementById('wcalories').value = '';
+      document.querySelector('.exercise-details').classList.remove('active');
+    }
+  }
+
+  document.getElementById('workoutForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const payload = {
+      date: document.getElementById('workoutDate').value,
+      exercise: document.getElementById('exercise').value,
+      duration: document.getElementById('duration').value,
+      calories: document.getElementById('wcalories').value
+    };
+    const res = await fetch('/api/add_workout', {
+      method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)
+    });
+    if (res.ok) {
+      loadWorkouts(document.getElementById('viewWorkDate').value);
+      document.getElementById('exercise').value = '';
+    } else alert('Error adding workout.');
+  });
+
+  document.getElementById('viewWorkDate').addEventListener('change', (e) => loadWorkouts(e.target.value));
+});
+
+async function loadWorkouts(date) {
+  const res = await fetch('/api/get_workouts?date=' + date);
+  if (res.ok) {
+    const arr = await res.json();
+    const list = document.getElementById('workoutList');
+    list.innerHTML = '';
+
+    // Calculate totals
+    let totals = {
+      calories: 0,
+      duration: 0,
+      completed: 0
+    };
+
+    arr.forEach(w => {
+      const li = document.createElement('li');
+      li.className = 'workout-item';
+      
+      const statusClass = w.completed ? 'status-completed' : 'status-pending';
+      
+      li.innerHTML = `
+        <div class="workout-item-details">
+          <div class="workout-name">${w.exercise}</div>
+          <div class="workout-stats">
+            <span>${w.duration_min} minutes</span>
+            <span>${w.calories_burned} kcal</span>
+            <span class="${statusClass}">${w.completed ? 'Completed' : 'Pending'}</span>
+          </div>
+        </div>
+      `;
+
+      if (!w.completed) {
+        const btn = document.createElement('button');
+        btn.textContent = 'Mark Complete';
+        btn.className = 'smallbtn';
+        btn.onclick = async () => {
+          await fetch('/api/complete_workout/' + w.id, {method:'POST'});
+          loadWorkouts(date);
+        };
+        li.appendChild(btn);
+      }
+      
+      list.appendChild(li);
+
+      // Update totals
+      totals.calories += parseFloat(w.calories_burned || 0);
+      totals.duration += parseFloat(w.duration_min || 0);
+      if (w.completed) totals.completed++;
+    });
+
+    // Update summary stats
+    document.getElementById('totalBurned').textContent = totals.calories.toFixed(1);
+    document.getElementById('totalDuration').textContent = totals.duration.toFixed(1);
+    document.getElementById('completedCount').textContent = totals.completed;
+  }
+}
+</script>
+{% endblock %}

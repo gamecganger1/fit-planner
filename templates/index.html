@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <h1>Welcome to FitPlanner</h1>
+  <p>Plan your diet. Track workouts. Stay fit.</p>
+  <div class="hero-actions">
+    {% if session.get('user_id') %}
+      <a class="btn" href="{{ url_for('dashboard') }}">Go to Dashboard</a>
+    {% else %}
+      <a class="btn" href="{{ url_for('register') }}">Get Started</a>
+      <a class="btn secondary" href="{{ url_for('login') }}">Login</a>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

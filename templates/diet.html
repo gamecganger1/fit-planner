@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Diet Planner</h2>
+
+<div class="card">
+  <form id="dietForm" class="form">
+    <div class="form-row">
+      <label>Date <input type="date" id="dietDate" value=""></label>
+      <label>Meal
+        <select id="mealSelect">
+          <option>Breakfast</option>
+          <option>Lunch</option>
+          <option>Dinner</option>
+          <option>Snack</option>
+        </select>
+      </label>
+      <label>
+        Item 
+        <div class="search-container">
+          <input id="item" list="foodSuggestions" required placeholder="Type to search food...">
+          <datalist id="foodSuggestions"></datalist>
+        </div>
+      </label>
+      <label>
+        Amount
+        <div class="amount-container">
+          <input id="amount" type="number" step="0.1" min="0" placeholder="Amount" required>
+          <span id="servingUnit">g</span>
+        </div>
+      </label>
+    </div>
+    <div class="form-row nutrition-info">
+      <label>Calories <input id="calories" type="number" step="0.01" readonly></label>
+      <label>Protein (g) <input id="protein" type="number" step="0.01" readonly></label>
+      <label>Fat (g) <input id="fat" type="number" step="0.01" readonly></label>
+      <label>Carbs (g) <input id="carbs" type="number" step="0.01" readonly></label>
+    </div>
+    <p class="serving-info" id="servingInfo"></p>
+    <button type="submit" class="btn">Add Entry</button>
+  </form>
+</div>
+
+  <div class="card">
+    <h3>Daily Summary</h3>
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div class="stat-label">Total Calories</div>
+        <div class="stat-value" id="totalCalories">0</div>
+        <div class="stat-unit">kcal</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Total Protein</div>
+        <div class="stat-value" id="totalProtein">0</div>
+        <div class="stat-unit">g</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Total Fat</div>
+        <div class="stat-value" id="totalFat">0</div>
+        <div class="stat-unit">g</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Total Carbs</div>
+        <div class="stat-value" id="totalCarbs">0</div>
+        <div class="stat-unit">g</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Today's Entries</h3>
+    <label>View date <input type="date" id="viewDate"></label>
+    <div class="meal-sections">
+      <div class="meal-section" id="breakfastSection">
+        <h4>Breakfast</h4>
+        <ul class="meal-list"></ul>
+      </div>
+      <div class="meal-section" id="lunchSection">
+        <h4>Lunch</h4>
+        <ul class="meal-list"></ul>
+      </div>
+      <div class="meal-section" id="dinnerSection">
+        <h4>Dinner</h4>
+        <ul class="meal-list"></ul>
+      </div>
+      <div class="meal-section" id="snackSection">
+        <h4>Snacks</h4>
+        <ul class="meal-list"></ul>
+      </div>
+    </div>
+  </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const today = new Date().toISOString().slice(0,10);
+  document.getElementById('dietDate').value = today;
+  document.getElementById('viewDate').value = today;
+  loadDiet(today);
+
+  // Setup food suggestions
+  const foodSuggestions = document.getElementById('foodSuggestions');
+  Object.keys(foodDatabase).forEach(food => {
+    const option = document.createElement('option');
+    option.value = food;
+    foodSuggestions.appendChild(option);
+  });
+
+  // Auto-calculate nutrition when food item changes
+  document.getElementById('item').addEventListener('input', updateNutrition);
+  document.getElementById('amount').addEventListener('input', updateNutrition);
+
+  function updateNutrition() {
+    const itemName = document.getElementById('item').value.toLowerCase();
+    const amount = parseFloat(document.getElementById('amount').value) || 0;
+    const food = foodDatabase[itemName];
+
+    if (food) {
+      // Show serving info
+      document.getElementById('servingInfo').textContent = `Reference serving: ${food.serving}`;
+      
+      // Calculate nutrition based on amount
+      const factor = amount / 100; // Convert to 100g base
+      document.getElementById('calories').value = (food.calories * factor).toFixed(1);
+      document.getElementById('protein').value = (food.protein * factor).toFixed(1);
+      document.getElementById('fat').value = (food.fat * factor).toFixed(1);
+      document.getElementById('carbs').value = (food.carbs * factor).toFixed(1);
+
+      // Add visual feedback
+      document.querySelector('.nutrition-info').classList.add('active');
+    } else {
+      document.getElementById('servingInfo').textContent = '';
+      document.getElementById('calories').value = '';
+      document.getElementById('protein').value = '';
+      document.getElementById('fat').value = '';
+      document.getElementById('carbs').value = '';
+      document.querySelector('.nutrition-info').classList.remove('active');
+    }
+  }
+
+  document.getElementById('dietForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const payload = {
+      date: document.getElementById('dietDate').value,
+      meal: document.getElementById('mealSelect').value,
+      item: document.getElementById('item').value,
+      calories: document.getElementById('calories').value,
+      protein: document.getElementById('protein').value,
+      fat: document.getElementById('fat').value,
+      carbs: document.getElementById('carbs').value
+    };
+    const res = await fetch('/api/add_diet', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify(payload)
+    });
+    if (res.ok) {
+      loadDiet(document.getElementById('viewDate').value);
+      document.getElementById('item').value = '';
+      document.getElementById('calories').value = '';
+    } else alert('Error adding diet.');
+  });
+
+  document.getElementById('viewDate').addEventListener('change', (e) =>{
+    loadDiet(e.target.value);
+  });
+});
+
+async function loadDiet(date) {
+  const res = await fetch('/api/get_diet?date=' + date);
+  if (res.ok) {
+    const arr = await res.json();
+    
+    // Clear all meal sections
+    document.querySelectorAll('.meal-list').forEach(ul => ul.innerHTML = '');
+    
+    // Initialize totals
+    let totals = {
+      calories: 0,
+      protein: 0,
+      fat: 0,
+      carbs: 0
+    };
+
+    // Group items by meal and calculate totals
+    arr.forEach(d => {
+      const li = document.createElement('li');
+      li.className = 'meal-item';
+      li.innerHTML = `
+        <div class="meal-item-name">${d.item}</div>
+        <div class="meal-item-stats">
+          <span>${d.calories || 0} kcal</span>
+          <span>${d.protein || 0}g protein</span>
+          <span>${d.fat || 0}g fat</span>
+          <span>${d.carbs || 0}g carbs</span>
+        </div>
+      `;
+      
+      // Add to appropriate meal section
+      const sectionId = d.meal.toLowerCase() + 'Section';
+      const section = document.getElementById(sectionId);
+      if (section) {
+        section.querySelector('.meal-list').appendChild(li);
+      }
+
+      // Update totals
+      totals.calories += parseFloat(d.calories || 0);
+      totals.protein += parseFloat(d.protein || 0);
+      totals.fat += parseFloat(d.fat || 0);
+      totals.carbs += parseFloat(d.carbs || 0);
+    });
+
+    // Update summary stats
+    document.getElementById('totalCalories').textContent = totals.calories.toFixed(1);
+    document.getElementById('totalProtein').textContent = totals.protein.toFixed(1);
+    document.getElementById('totalFat').textContent = totals.fat.toFixed(1);
+    document.getElementById('totalCarbs').textContent = totals.carbs.toFixed(1);
+  }
+}
+</script>
+{% endblock %}

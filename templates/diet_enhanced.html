@@ -1,0 +1,319 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Diet Planner</h2>
+
+<div class="card">
+  <form id="dietForm" class="form">
+    <div class="form-row">
+      <label>Date <input type="date" id="dietDate"></label>
+      <label>Meal
+        <select id="mealSelect" class="meal-select">
+          <option value="Breakfast">Breakfast</option>
+          <option value="Lunch">Lunch</option>
+          <option value="Dinner">Dinner</option>
+          <option value="Snack">Snack</option>
+        </select>
+      </label>
+    </div>
+
+    <div id="foodItemsList" class="food-items-list">
+      <!-- Food items will be added here dynamically -->
+    </div>
+
+    <div class="add-food-section">
+      <div class="form-row">
+        <label>
+          Add Food Item
+          <div class="search-container">
+            <input id="foodSearch" list="foodSuggestions" placeholder="Type to search food...">
+            <datalist id="foodSuggestions"></datalist>
+          </div>
+        </label>
+        <label>
+          Serving Size
+          <select id="servingSelect" class="serving-select">
+            <option value="">Select food first</option>
+          </select>
+        </label>
+        <button type="button" class="btn btn-secondary" id="addFoodBtn">Add to Meal</button>
+      </div>
+    </div>
+
+    <div class="meal-summary card">
+      <h4>Meal Summary</h4>
+      <div class="nutrition-summary">
+        <div class="summary-item">
+          <span class="label">Total Calories</span>
+          <span id="totalCalories" class="value">0</span>
+          <span class="unit">kcal</span>
+        </div>
+        <div class="summary-item">
+          <span class="label">Total Protein</span>
+          <span id="totalProtein" class="value">0</span>
+          <span class="unit">g</span>
+        </div>
+        <div class="summary-item">
+          <span class="label">Total Fat</span>
+          <span id="totalFat" class="value">0</span>
+          <span class="unit">g</span>
+        </div>
+        <div class="summary-item">
+          <span class="label">Total Carbs</span>
+          <span id="totalCarbs" class="value">0</span>
+          <span class="unit">g</span>
+        </div>
+      </div>
+    </div>
+
+    <button type="submit" class="btn">Save Meal</button>
+  </form>
+</div>
+
+<div class="card">
+  <h3>Today's Entries</h3>
+  <label>View date <input type="date" id="viewDate"></label>
+  <div class="meal-sections">
+    <div class="meal-section" id="breakfastSection">
+      <h4>Breakfast</h4>
+      <ul class="meal-list"></ul>
+    </div>
+    <div class="meal-section" id="lunchSection">
+      <h4>Lunch</h4>
+      <ul class="meal-list"></ul>
+    </div>
+    <div class="meal-section" id="dinnerSection">
+      <h4>Dinner</h4>
+      <ul class="meal-list"></ul>
+    </div>
+    <div class="meal-section" id="snackSection">
+      <h4>Snacks</h4>
+      <ul class="meal-list"></ul>
+    </div>
+  </div>
+</div>
+
+<template id="foodItemTemplate">
+  <div class="food-item">
+    <div class="food-item-header">
+      <span class="food-name"></span>
+      <button type="button" class="btn-remove" title="Remove item">×</button>
+    </div>
+    <div class="food-item-details">
+      <span class="serving-info"></span>
+      <div class="nutrition-info">
+        <span class="calories"></span>
+        <span class="protein"></span>
+        <span class="fat"></span>
+        <span class="carbs"></span>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const today = new Date().toISOString().slice(0,10);
+  document.getElementById('dietDate').value = today;
+  document.getElementById('viewDate').value = today;
+  
+  const foodItemsList = document.getElementById('foodItemsList');
+  const foodSearch = document.getElementById('foodSearch');
+  const servingSelect = document.getElementById('servingSelect');
+  const addFoodBtn = document.getElementById('addFoodBtn');
+  const template = document.getElementById('foodItemTemplate');
+  
+  // Setup food suggestions
+  const foodSuggestions = document.getElementById('foodSuggestions');
+  Object.keys(foodDatabase).forEach(food => {
+    const option = document.createElement('option');
+    option.value = food;
+    foodSuggestions.appendChild(option);
+  });
+
+  // Track current meal items
+  let currentMealItems = [];
+
+  // Update serving sizes when food is selected
+  foodSearch.addEventListener('input', (e) => {
+    const food = foodDatabase[e.target.value];
+    if (food) {
+      servingSelect.innerHTML = '';
+      food.commonServings.forEach(serving => {
+        const option = document.createElement('option');
+        option.value = serving;
+        option.textContent = serving;
+        servingSelect.appendChild(option);
+      });
+      servingSelect.disabled = false;
+    } else {
+      servingSelect.innerHTML = '<option value="">Select food first</option>';
+      servingSelect.disabled = true;
+    }
+  });
+
+  // Add food item to meal
+  addFoodBtn.addEventListener('click', () => {
+    const foodName = foodSearch.value;
+    const serving = servingSelect.value;
+    const food = foodDatabase[foodName];
+    
+    if (!food || !serving) return;
+
+    // Parse amount from serving (e.g., "1 cup (100g)" -> 100)
+    const grams = parseInt(serving.match(/\((\d+)g\)/)?.[1] || serving.match(/(\d+)g/)?.[1] || 0);
+    
+    if (grams === 0) return;
+
+    const factor = grams / 100; // Convert to 100g base
+    const calories = (food.calories * factor).toFixed(1);
+    const protein = (food.protein * factor).toFixed(1);
+    const fat = (food.fat * factor).toFixed(1);
+    const carbs = (food.carbs * factor).toFixed(1);
+
+    // Create new food item element
+    const clone = template.content.cloneNode(true);
+    const foodItem = clone.querySelector('.food-item');
+    
+    foodItem.querySelector('.food-name').textContent = foodName;
+    foodItem.querySelector('.serving-info').textContent = serving;
+    foodItem.querySelector('.nutrition-info').innerHTML = `
+      <span class="calories">${calories} kcal</span>
+      <span class="protein">${protein}g protein</span>
+      <span class="fat">${fat}g fat</span>
+      <span class="carbs">${carbs}g carbs</span>
+    `;
+
+    // Add remove functionality
+    foodItem.querySelector('.btn-remove').addEventListener('click', () => {
+      foodItem.remove();
+      updateTotalNutrition();
+    });
+
+    foodItemsList.appendChild(foodItem);
+    updateTotalNutrition();
+
+    // Clear inputs
+    foodSearch.value = '';
+    servingSelect.innerHTML = '<option value="">Select food first</option>';
+    servingSelect.disabled = true;
+  });
+
+  // Update total nutrition values
+  function updateTotalNutrition() {
+    let totals = {
+      calories: 0,
+      protein: 0,
+      fat: 0,
+      carbs: 0
+    };
+
+    document.querySelectorAll('.food-item').forEach(item => {
+      const calories = parseFloat(item.querySelector('.calories').textContent);
+      const protein = parseFloat(item.querySelector('.protein').textContent);
+      const fat = parseFloat(item.querySelector('.fat').textContent);
+      const carbs = parseFloat(item.querySelector('.carbs').textContent);
+
+      totals.calories += calories;
+      totals.protein += protein;
+      totals.fat += fat;
+      totals.carbs += carbs;
+    });
+
+    document.getElementById('totalCalories').textContent = totals.calories.toFixed(1);
+    document.getElementById('totalProtein').textContent = totals.protein.toFixed(1);
+    document.getElementById('totalFat').textContent = totals.fat.toFixed(1);
+    document.getElementById('totalCarbs').textContent = totals.carbs.toFixed(1);
+  }
+
+  // Handle form submission
+  document.getElementById('dietForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const items = [];
+    
+    document.querySelectorAll('.food-item').forEach(item => {
+      items.push({
+        date: document.getElementById('dietDate').value,
+        meal: document.getElementById('mealSelect').value,
+        item: item.querySelector('.food-name').textContent,
+        serving: item.querySelector('.serving-info').textContent,
+        calories: parseFloat(item.querySelector('.calories').textContent),
+        protein: parseFloat(item.querySelector('.protein').textContent),
+        fat: parseFloat(item.querySelector('.fat').textContent),
+        carbs: parseFloat(item.querySelector('.carbs').textContent)
+      });
+    });
+
+    // Save each item
+    for (const item of items) {
+      const res = await fetch('/api/add_diet', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(item)
+      });
+      if (!res.ok) {
+        alert('Error saving diet entry');
+        return;
+      }
+    }
+
+    // Clear form and reload entries
+    foodItemsList.innerHTML = '';
+    updateTotalNutrition();
+    loadDiet(document.getElementById('viewDate').value);
+  });
+
+  // Load saved entries
+  document.getElementById('viewDate').addEventListener('change', (e) => {
+    loadDiet(e.target.value);
+  });
+
+  loadDiet(today);
+});
+
+async function loadDiet(date) {
+  const res = await fetch('/api/get_diet?date=' + date);
+  if (res.ok) {
+    const arr = await res.json();
+    
+    // Clear all meal sections
+    document.querySelectorAll('.meal-list').forEach(ul => ul.innerHTML = '');
+    
+    // Initialize totals
+    let totals = {
+      calories: 0,
+      protein: 0,
+      fat: 0,
+      carbs: 0
+    };
+
+    // Group items by meal
+    arr.forEach(d => {
+      const li = document.createElement('li');
+      li.className = 'meal-item';
+      li.innerHTML = `
+        <div class="meal-item-name">${d.item}</div>
+        <div class="meal-item-stats">
+          <span>${d.calories || 0} kcal</span>
+          <span>${d.protein || 0}g protein</span>
+          <span>${d.fat || 0}g fat</span>
+          <span>${d.carbs || 0}g carbs</span>
+        </div>
+      `;
+      
+      // Add to appropriate meal section
+      const sectionId = d.meal.toLowerCase() + 'Section';
+      const section = document.getElementById(sectionId);
+      if (section) {
+        section.querySelector('.meal-list').appendChild(li);
+      }
+
+      // Update totals
+      totals.calories += parseFloat(d.calories || 0);
+      totals.protein += parseFloat(d.protein || 0);
+      totals.fat += parseFloat(d.fat || 0);
+      totals.carbs += parseFloat(d.carbs || 0);
+    });
+  }
+}
+</script>
+{% endblock %}

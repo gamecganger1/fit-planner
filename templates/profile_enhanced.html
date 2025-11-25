@@ -1,0 +1,890 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>My Profile</h2>
+
+<div class="profile-container">
+  <div class="card">
+    <div class="profile-header">
+      <div class="profile-pic-container">
+        <img id="profilePic" src="{{ user.profile_pic or '/static/images/default-avatar.png' }}" alt="Profile Picture">
+        <label for="profilePicInput" class="change-pic-btn">
+          <i class="fas fa-camera"></i>
+          Change Picture
+        </label>
+        <input type="file" id="profilePicInput" accept="image/*" style="display: none;">
+      </div>
+      <div class="profile-info">
+        <h3>{{ user.name or user.username }}</h3>
+  <p class="profile-stats">Member since: {{ join_date_display or 'Today' }}</p>
+      </div>
+    </div>
+
+    <form id="profileForm" class="form">
+      <div class="form-section">
+        <h4>Personal Information</h4>
+        <div class="form-row">
+          <label>Name <input type="text" id="name" value="{{ user.name or '' }}" required></label>
+          <label>Age <input type="number" id="age" value="{{ user.age or '' }}" required></label>
+        </div>
+        <div class="form-row">
+          <label>Gender
+            <select id="gender" required>
+              <option value="male" {% if user.gender == 'male' %}selected{% endif %}>Male</option>
+              <option value="female" {% if user.gender == 'female' %}selected{% endif %}>Female</option>
+              <option value="other" {% if user.gender == 'other' %}selected{% endif %}>Other</option>
+            </select>
+          </label>
+          <label>Height (cm) <input type="number" id="height" value="{{ user.height_cm or '' }}" required></label>
+          <label>Weight (kg) <input type="number" id="weight" value="{{ user.weight_kg or '' }}" required></label>
+        </div>
+        <div class="form-row">
+          <label>Diet Type
+            <select id="dietType" required>
+              <option value="veg" {% if user.diet_type == 'veg' %}selected{% endif %}>Vegetarian</option>
+              <option value="non-veg" {% if user.diet_type == 'non-veg' %}selected{% endif %}>Non-Vegetarian</option>
+              <option value="vegan" {% if user.diet_type == 'vegan' %}selected{% endif %}>Vegan</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <h4>Fitness Goals</h4>
+        <div class="goals-container">
+          <div class="goal-checkboxes">
+            <label class="goal-checkbox">
+              <input type="checkbox" name="goals" value="weight_loss" {% if 'weight_loss' in user_goals %}checked{% endif %}>
+              <span class="goal-label">Weight Loss</span>
+            </label>
+            <label class="goal-checkbox">
+              <input type="checkbox" name="goals" value="muscle_gain" {% if 'muscle_gain' in user_goals %}checked{% endif %}>
+              <span class="goal-label">Muscle Gain</span>
+            </label>
+            <label class="goal-checkbox">
+              <input type="checkbox" name="goals" value="endurance" {% if 'endurance' in user_goals %}checked{% endif %}>
+              <span class="goal-label">Improve Endurance</span>
+            </label>
+            <label class="goal-checkbox">
+              <input type="checkbox" name="goals" value="strength" {% if 'strength' in user_goals %}checked{% endif %}>
+              <span class="goal-label">Build Strength</span>
+            </label>
+            <label class="goal-checkbox">
+              <input type="checkbox" name="goals" value="flexibility" {% if 'flexibility' in user_goals %}checked{% endif %}>
+              <span class="goal-label">Increase Flexibility</span>
+            </label>
+            <label class="goal-checkbox">
+              <input type="checkbox" name="goals" value="health" {% if 'health' in user_goals %}checked{% endif %}>
+              <span class="goal-label">General Health</span>
+            </label>
+          </div>
+        </div>
+        <div class="form-row">
+          <label>Activity Level
+            <select id="activityLevel" required>
+              <option value="sedentary" {% if user.activity_level == 'sedentary' %}selected{% endif %}>Sedentary (little or no exercise)</option>
+              <option value="light" {% if user.activity_level == 'light' %}selected{% endif %}>Lightly active (1-3 days/week)</option>
+              <option value="moderate" {% if user.activity_level == 'moderate' %}selected{% endif %}>Moderately active (3-5 days/week)</option>
+              <option value="very" {% if user.activity_level == 'very' %}selected{% endif %}>Very active (6-7 days/week)</option>
+              <option value="extra" {% if user.activity_level == 'extra' %}selected{% endif %}>Extra active (very intense exercise)</option>
+            </select>
+          </label>
+        </div>
+        <div class="form-row">
+          <label>Gym Access
+            <input type="checkbox" id="hasGym" {% if user.has_gym %}checked{% endif %}> I have access to a gym
+          </label>
+        </div>
+        <div class="form-row">
+          <label>Target Weight (kg) <input type="number" id="targetWeight" value="{{ user.target_weight_kg or '' }}"></label>
+          <label>Weekly Goal
+            <select id="weeklyGoal">
+              <option value="0.25" {% if user.weekly_goal == 0.25 %}selected{% endif %}>Lose 0.25 kg per week</option>
+              <option value="0.5" {% if user.weekly_goal == 0.5 %}selected{% endif %}>Lose 0.5 kg per week</option>
+              <option value="0.75" {% if user.weekly_goal == 0.75 %}selected{% endif %}>Lose 0.75 kg per week</option>
+              <option value="1" {% if user.weekly_goal == 1 %}selected{% endif %}>Lose 1 kg per week</option>
+              <option value="0" {% if user.weekly_goal == 0 %}selected{% endif %}>Maintain weight</option>
+              <option value="-0.25" {% if user.weekly_goal == -0.25 %}selected{% endif %}>Gain 0.25 kg per week</option>
+              <option value="-0.5" {% if user.weekly_goal == -0.5 %}selected{% endif %}>Gain 0.5 kg per week</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <button type="submit" class="btn">Save Profile</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3>Personalized Recommendations</h3>
+    <div class="recommendations">
+      <div class="recommendation-section">
+        <h4>Daily Nutrition Targets</h4>
+        <div class="macro-grid">
+          <div class="macro-box">
+            <div class="macro-label">Calories</div>
+            <div class="macro-value" id="targetCalories">0</div>
+            <div class="macro-unit">kcal</div>
+          </div>
+          <div class="macro-box">
+            <div class="macro-label">Protein</div>
+            <div class="macro-value" id="targetProtein">0</div>
+            <div class="macro-unit">g</div>
+          </div>
+          <div class="macro-box">
+            <div class="macro-label">Carbs</div>
+            <div class="macro-value" id="targetCarbs">0</div>
+            <div class="macro-unit">g</div>
+          </div>
+          <div class="macro-box">
+            <div class="macro-label">Fat</div>
+            <div class="macro-value" id="targetFat">0</div>
+            <div class="macro-unit">g</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="recommendation-section">
+        <h4>Suggested Diet Plan</h4>
+        <div id="dietPlan" class="plan-container"></div>
+      </div>
+
+      <div class="recommendation-section">
+        <h4>Recommended Workouts</h4>
+        <div id="workoutPlan" class="plan-container"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>To-Do & Alarms</h3>
+    <div class="todo-container">
+      <form id="todoForm" class="form-inline">
+        <input id="todoTitle" placeholder="Task title" required />
+        <input id="todoDue" type="datetime-local" />
+        <input id="todoNotes" placeholder="Notes (optional)" />
+        <select id="ringtoneSelect"><option value="">Default ringtone</option></select>
+        <input id="ringtoneFile" type="file" accept="audio/*" />
+        <input id="reminderOffset" type="number" min="0" placeholder="Remind before (min)" style="width:130px" />
+        <button id="addTodoBtn" class="btn" type="submit">Add</button>
+      </form>
+      <ul id="todoList" class="todo-list"></ul>
+    </div>
+  </div>
+</div>
+
+<style>
+.profile-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  gap: 2rem;
+}
+
+.profile-header {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  margin-bottom: 2rem;
+  padding: 1rem;
+  background: #f8fafc;
+  border-radius: 0.5rem;
+}
+
+.profile-pic-container {
+  position: relative;
+  width: 150px;
+  height: 150px;
+}
+
+.profile-pic-container img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid #fff;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.change-pic-btn {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  background: #4f46e5;
+  color: white;
+  padding: 0.5rem;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.change-pic-btn:hover {
+  background: #4338ca;
+  transform: scale(1.1);
+}
+
+.profile-info h3 {
+  margin: 0;
+  font-size: 1.5rem;
+  color: #1f2937;
+}
+
+.profile-stats {
+  color: #6b7280;
+  margin: 0.5rem 0;
+}
+
+.form-section {
+  margin-bottom: 2rem;
+  padding: 1.5rem;
+  background: #f9fafb;
+  border-radius: 0.5rem;
+}
+
+.form-section h4 {
+  margin-top: 0;
+  color: #1f2937;
+  border-bottom: 2px solid #e5e7eb;
+  padding-bottom: 0.5rem;
+}
+
+.goals-container {
+  margin: 1rem 0;
+}
+
+.goal-checkboxes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
+}
+
+.goal-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  background: white;
+  border-radius: 0.5rem;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.goal-checkbox:hover {
+  background: #f3f4f6;
+}
+
+.goal-label {
+  font-size: 0.95rem;
+  color: #4b5563;
+}
+
+.macro-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 1rem;
+  margin: 1rem 0;
+}
+
+.macro-box {
+  background: white;
+  padding: 1rem;
+  border-radius: 0.5rem;
+  text-align: center;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+}
+
+.macro-label {
+  font-size: 0.875rem;
+  color: #6b7280;
+}
+
+.macro-value {
+  font-size: 1.5rem;
+  font-weight: bold;
+  color: #1f2937;
+  margin: 0.5rem 0;
+}
+
+.macro-unit {
+  font-size: 0.75rem;
+  color: #9ca3af;
+}
+
+.plan-container {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.meal-plan, .workout-plan {
+  background: white;
+  padding: 1rem;
+  border-radius: 0.5rem;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+}
+
+.meal-plan h5, .workout-plan h5 {
+  margin: 0 0 0.5rem 0;
+  color: #1f2937;
+}
+
+.meal-plan p, .workout-plan p {
+  margin: 0;
+  color: #4b5563;
+  font-size: 0.95rem;
+}
+
+.recommendation-section {
+  margin-bottom: 2rem;
+}
+
+.recommendation-section h4 {
+  color: #1f2937;
+  margin-bottom: 1rem;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  // Profile picture upload handling
+  const profilePic = document.getElementById('profilePic');
+  const profilePicInput = document.getElementById('profilePicInput');
+
+  profilePicInput.addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      const formData = new FormData();
+      formData.append('profile_pic', file);
+      
+      try {
+        const response = await fetch('/api/upload_profile_pic', {
+          method: 'POST',
+          body: formData
+        });
+        
+        if (response.ok) {
+          const result = await response.json();
+          profilePic.src = result.url;
+        }
+      } catch (error) {
+        console.error('Error uploading profile picture:', error);
+        alert('Failed to upload profile picture. Please try again.');
+      }
+    }
+  });
+
+  // Form submission handling
+  document.getElementById('profileForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const selectedGoals = Array.from(document.querySelectorAll('input[name="goals"]:checked'))
+      .map(checkbox => checkbox.value);
+    const hasGym = document.getElementById('hasGym') ? document.getElementById('hasGym').checked : false;
+    
+    const formData = {
+      name: document.getElementById('name').value,
+      age: parseInt(document.getElementById('age').value),
+      gender: document.getElementById('gender').value,
+      height_cm: parseFloat(document.getElementById('height').value),
+      weight_kg: parseFloat(document.getElementById('weight').value),
+      diet_type: document.getElementById('dietType').value,
+      activity_level: document.getElementById('activityLevel').value,
+      target_weight_kg: parseFloat(document.getElementById('targetWeight').value),
+      weekly_goal: parseFloat(document.getElementById('weeklyGoal').value),
+      goals: selectedGoals
+      ,has_gym: hasGym
+    };
+
+    try {
+      const response = await fetch('/api/update_profile', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(formData)
+      });
+
+      if (response.ok) {
+        const result = await response.json();
+        alert('Profile updated successfully!');
+        updateRecommendations();
+      } else {
+        alert('Failed to update profile. Please try again.');
+      }
+    } catch (error) {
+      console.error('Error:', error);
+      alert('Error saving profile');
+    }
+  });
+
+  // Update recommendations based on profile data
+  function updateRecommendations() {
+    const weight = parseFloat(document.getElementById('weight').value);
+    const height = parseFloat(document.getElementById('height').value);
+    const age = parseFloat(document.getElementById('age').value);
+    const gender = document.getElementById('gender').value;
+    const activityLevel = document.getElementById('activityLevel').value;
+    const dietType = document.getElementById('dietType').value;
+    const selectedGoals = Array.from(document.querySelectorAll('input[name="goals"]:checked'))
+      .map(checkbox => checkbox.value);
+    const weeklyGoal = parseFloat(document.getElementById('weeklyGoal').value);
+
+    if (weight && height && age && gender) {
+      // Calculate BMR using Mifflin-St Jeor Equation
+      let bmr;
+      if (gender === 'male') {
+        bmr = 10 * weight + 6.25 * height - 5 * age + 5;
+      } else {
+        bmr = 10 * weight + 6.25 * height - 5 * age - 161;
+      }
+
+      // Activity factor
+      const activityFactors = {
+        sedentary: 1.2,
+        light: 1.375,
+        moderate: 1.55,
+        very: 1.725,
+        extra: 1.9
+      };
+
+      // Calculate TDEE (Total Daily Energy Expenditure)
+      const tdee = bmr * activityFactors[activityLevel];
+
+      // Adjust calories based on weekly goal
+      // 7700 calories = 1kg of weight change
+      const goalAdjustment = weeklyGoal * 7700 / 7;
+      let targetCalories = Math.round(tdee - goalAdjustment);
+
+      // Adjust macros based on goals
+      let proteinRatio = 0.3;  // default 30% protein
+      let carbsRatio = 0.4;    // default 40% carbs
+      let fatRatio = 0.3;      // default 30% fat
+
+      if (selectedGoals.includes('muscle_gain')) {
+        proteinRatio = 0.35;   // 35% protein
+        carbsRatio = 0.45;     // 45% carbs
+        fatRatio = 0.2;        // 20% fat
+      } else if (selectedGoals.includes('weight_loss')) {
+        proteinRatio = 0.4;    // 40% protein
+        carbsRatio = 0.3;      // 30% carbs
+        fatRatio = 0.3;        // 30% fat
+      }
+
+      // Update macro displays
+      document.getElementById('targetCalories').textContent = targetCalories;
+      document.getElementById('targetProtein').textContent = Math.round(targetCalories * proteinRatio / 4);
+      document.getElementById('targetCarbs').textContent = Math.round(targetCalories * carbsRatio / 4);
+      document.getElementById('targetFat').textContent = Math.round(targetCalories * fatRatio / 9);
+
+      // Generate diet plan
+      generateDietPlan(targetCalories, dietType, selectedGoals);
+      
+      // Generate workout plan
+  const hasGymForRec = document.getElementById('hasGym') ? document.getElementById('hasGym').checked : false;
+  generateWorkoutPlan(selectedGoals, activityLevel, hasGymForRec);
+    }
+  }
+
+  function generateDietPlan(targetCalories, dietType, goals) {
+    const dietPlanDiv = document.getElementById('dietPlan');
+    const meals = [];
+
+    // Meal distribution
+    const mealPercentages = {
+      breakfast: 0.25,
+      lunch: 0.35,
+      dinner: 0.3,
+      snacks: 0.1
+    };
+
+    const vegetarianProtein = [
+      "Greek yogurt", "Cottage cheese", "Lentils", "Chickpeas", 
+      "Quinoa", "Tofu", "Tempeh", "Beans", "Nuts and seeds"
+    ];
+
+    const veganProtein = [
+      "Tofu", "Tempeh", "Seitan", "Lentils", "Chickpeas", 
+      "Quinoa", "Beans", "Nuts and seeds", "Pea protein"
+    ];
+
+    const nonVegProtein = [
+      "Chicken breast", "Fish", "Eggs", "Lean beef", 
+      "Turkey", "Greek yogurt", "Cottage cheese"
+    ];
+
+    let proteinSources;
+    switch(dietType) {
+      case 'veg':
+        proteinSources = vegetarianProtein;
+        break;
+      case 'vegan':
+        proteinSources = veganProtein;
+        break;
+      default:
+        proteinSources = nonVegProtein;
+    }
+
+    Object.entries(mealPercentages).forEach(([meal, percentage]) => {
+      const mealCalories = Math.round(targetCalories * percentage);
+      let suggestions = [];
+
+      if (meal === 'breakfast') {
+        if (goals.includes('muscle_gain')) {
+          suggestions = [
+            `High-protein breakfast: ${proteinSources[0]} with oatmeal and fruits`,
+            `Protein smoothie bowl with ${proteinSources[1]} and granola`,
+            `Whole grain toast with ${proteinSources[2]} and avocado`
+          ];
+        } else if (goals.includes('weight_loss')) {
+          suggestions = [
+            `Light breakfast: ${proteinSources[0]} with berries`,
+            `Protein-rich start: ${proteinSources[1]} with vegetables`,
+            `Fiber-rich bowl: Oatmeal with ${proteinSources[2]}`
+          ];
+        } else {
+          suggestions = [
+            `Balanced breakfast: ${proteinSources[0]} with whole grains`,
+            `Energy boost: ${proteinSources[1]} with fruits`,
+            `Nutritious start: Whole grain cereal with ${proteinSources[2]}`
+          ];
+        }
+      } else if (meal === 'lunch' || meal === 'dinner') {
+        if (goals.includes('muscle_gain')) {
+          suggestions = [
+            `${proteinSources[0]} with brown rice and vegetables`,
+            `${proteinSources[1]} stir-fry with quinoa`,
+            `${proteinSources[2]} power bowl with sweet potatoes`
+          ];
+        } else if (goals.includes('weight_loss')) {
+          suggestions = [
+            `Lean ${proteinSources[0]} with salad`,
+            `${proteinSources[1]} with steamed vegetables`,
+            `${proteinSources[2]} with zucchini noodles`
+          ];
+        } else {
+          suggestions = [
+            `${proteinSources[0]} with mixed vegetables`,
+            `${proteinSources[1]} with whole grain side`,
+            `${proteinSources[2]} with roasted vegetables`
+          ];
+        }
+      } else {
+        suggestions = [
+          "Fresh fruits with nuts",
+          "Vegetable sticks with hummus",
+          "Greek yogurt with berries"
+        ];
+      }
+
+      const suggestion = suggestions[Math.floor(Math.random() * suggestions.length)];
+      meals.push(`
+        <div class="meal-plan">
+          <h5>${meal.charAt(0).toUpperCase() + meal.slice(1)} (~${mealCalories} kcal)</h5>
+          <p>${suggestion}</p>
+        </div>
+      `);
+    });
+
+    dietPlanDiv.innerHTML = meals.join('');
+  }
+
+  function generateWorkoutPlan(goals, activityLevel, hasGym) {
+    const workoutPlanDiv = document.getElementById('workoutPlan');
+    const daysOfWeek = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+
+    // map activity level to number of active days (used to determine rest days)
+    const daysPerWeek = {
+      sedentary: 3,
+      light: 4,
+      moderate: 5,
+      very: 6,
+      extra: 7
+    }[activityLevel] || 4;
+
+    let workoutTypes = [];
+
+    if (goals.includes('weight_loss')) {
+      workoutTypes.push(
+        '30-45 min cardio (running, cycling, or swimming)',
+        'HIIT circuit training',
+        'Cardio + strength combo workout'
+      );
+    }
+
+    if (goals.includes('muscle_gain')) {
+      workoutTypes.push(
+        'Upper body strength training',
+        'Lower body strength training',
+        'Core and compound exercises'
+      );
+    }
+
+    if (goals.includes('endurance')) {
+      workoutTypes.push(
+        'Long distance running',
+        'Endurance cycling',
+        'Swimming laps'
+      );
+    }
+
+    if (goals.includes('strength')) {
+      workoutTypes.push(
+        'Heavy compound lifts',
+        'Progressive overload training',
+        'Power training'
+      );
+    }
+
+    if (goals.includes('flexibility')) {
+      workoutTypes.push(
+        'Yoga flow',
+        'Dynamic stretching',
+        'Mobility work'
+      );
+    }
+
+    // If no specific goals or general health selected, add balanced workouts
+    if (workoutTypes.length === 0 || goals.includes('health')) {
+      workoutTypes.push(
+        'Mixed cardio and strength',
+        'Full body workout',
+        'Light cardio and stretching',
+        'Bodyweight exercises',
+        'Walking or jogging'
+      );
+    }
+
+    // If user has gym access, add gym-specific exercises
+    if (hasGym) {
+      const gymWorkouts = [
+        'Barbell squats',
+        'Deadlifts',
+        'Bench press',
+        'Lat pulldowns',
+        'Leg press',
+        'Dumbbell shoulder press',
+        'Cable rows',
+        'Machine chest press',
+        'Hamstring curls',
+        'Seated row'
+      ];
+      // add a few gym-specific options so picks can include them
+      workoutTypes = workoutTypes.concat(gymWorkouts);
+    } else {
+      // Non-gym users get more bodyweight and outdoor options
+      const nonGym = [
+        'Bodyweight strength circuit (pushups, squats, lunges)',
+        'Resistance band workout',
+        'Outdoor run or brisk walk',
+        'Plyometric circuit'
+      ];
+      workoutTypes = workoutTypes.concat(nonGym);
+    }
+
+    // Build a 7-day schedule. We'll pick `daysPerWeek` days as active workouts and the rest will be recovery/rest.
+    const schedule = [];
+
+    // Create a shuffled copy of workoutTypes so different workouts are picked
+    function pickRandom(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    // Choose which days will be active based on daysPerWeek (spread across the week)
+    const activeDays = new Set();
+    // Basic spacing algorithm: pick indices roughly evenly
+    for (let i = 0; i < daysPerWeek; i++) {
+      const pos = Math.round(i * (7 - 1) / Math.max(1, daysPerWeek - 1));
+      activeDays.add(pos);
+    }
+
+    // If daysPerWeek equals 7, mark all days active
+    if (daysPerWeek >= 7) {
+      for (let i = 0; i < 7; i++) activeDays.add(i);
+    }
+
+    // Build schedule entries for each weekday
+    for (let i = 0; i < 7; i++) {
+      if (activeDays.has(i)) {
+        // Pick a blended workout depending on goals
+        const workout = pickRandom(workoutTypes);
+        schedule.push({ day: daysOfWeek[i], workout });
+      } else {
+        // Recovery / active rest suggestions
+        const recoveryOptions = [
+          'Rest - light stretching and mobility',
+          'Active recovery - 20-30 min walk',
+          'Yoga or mobility session',
+          'Foam rolling and gentle stretching'
+        ];
+        schedule.push({ day: daysOfWeek[i], workout: pickRandom(recoveryOptions) });
+      }
+    }
+
+    // Render schedule
+    const html = schedule.map(entry => `
+      <div class="workout-plan">
+        <h5>${entry.day}</h5>
+        <p>${entry.workout}</p>
+      </div>
+    `).join('');
+
+    workoutPlanDiv.innerHTML = html;
+  }
+
+  // Initial calculation
+  updateRecommendations();
+  // --- To-do & alarm functionality ---
+  async function fetchTodos() {
+    const res = await fetch('/api/get_todos');
+    if (!res.ok) return [];
+    return await res.json();
+  }
+
+  // Fetch available ringtones from server and populate select
+  async function fetchRingtones() {
+    try {
+      const res = await fetch('/api/list_ringtones');
+      if (!res.ok) return [];
+      const list = await res.json();
+  const fileNames = list.map(i => i.filename || i.url || i);
+      const sel = document.getElementById('ringtoneSelect');
+      if (sel) {
+        sel.innerHTML = '<option value="">Default ringtone</option>' + fileNames.map(r => `<option value="${r}">${r}</option>`).join('');
+      }
+      return fileNames;
+    } catch (e) {
+      console.error('Failed to fetch ringtones', e);
+      return [];
+    }
+  }
+
+  function scheduleAlarm(task) {
+    if (!task.due_datetime) return;
+    try {
+      // support reminder_offset in minutes (remind before due)
+      const due = new Date(task.due_datetime);
+      const offsetMin = parseFloat(task.reminder_offset) || 0;
+      const notifyTime = new Date(due.getTime() - offsetMin * 60 * 1000);
+      const now = new Date();
+      const ms = notifyTime - now;
+      if (ms > 0) {
+        setTimeout(() => {
+          // show a browser notification or fallback alert
+          try { new Notification('Reminder: ' + task.title); } catch (e) { alert('Reminder: ' + task.title); }
+          // play ringtone if present
+          if (task.ringtone) {
+            try {
+              const audio = new Audio(task.ringtone.startsWith('http') ? task.ringtone : ('/static/uploads/ringtones/' + task.ringtone));
+              audio.volume = 0.9;
+              audio.play().catch(err => console.warn('Audio play failed', err));
+            } catch (err) {
+              console.error('Failed to play ringtone', err);
+            }
+          }
+        }, ms);
+      }
+    } catch (e) {
+      console.error('Failed scheduling alarm', e);
+    }
+  }
+
+  async function renderTodos() {
+    const todos = await fetchTodos();
+    const ul = document.getElementById('todoList');
+    ul.innerHTML = '';
+    todos.forEach(t => {
+      const li = document.createElement('li');
+      li.className = 'todo-item';
+      li.innerHTML = `
+        <div class="todo-left">
+          <input type="checkbox" data-id="${t.id}" class="todo-toggle" ${t.completed? 'checked':''} />
+          <div class="todo-info">
+            <div class="todo-title">${t.title}</div>
+            <div class="todo-notes">${t.notes || ''}</div>
+            <div class="todo-due">${t.due_datetime ? new Date(t.due_datetime).toLocaleString() : ''}</div>
+            <div class="todo-meta">${t.ringtone ? 'Ringtone: ' + t.ringtone : ''} ${t.reminder_offset ? ' • Remind ' + t.reminder_offset + ' min before' : ''}</div>
+          </div>
+        </div>
+        <div class="todo-actions">
+          <button class="btn small edit-btn" data-id="${t.id}">Edit</button>
+          <button class="btn small danger del-btn" data-id="${t.id}">Delete</button>
+        </div>
+      `;
+      ul.appendChild(li);
+      // schedule alarm if due
+      scheduleAlarm(t);
+    });
+
+    // attach handlers
+    document.querySelectorAll('.todo-toggle').forEach(cb => cb.addEventListener('change', async (e) => {
+      const id = e.target.dataset.id;
+      await fetch('/api/update_todo', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({id: id, completed: e.target.checked})});
+      renderTodos();
+    }));
+    document.querySelectorAll('.del-btn').forEach(b => b.addEventListener('click', async (e) => {
+      const id = e.target.dataset.id;
+      await fetch('/api/delete_todo', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({id})});
+      renderTodos();
+    }));
+    document.querySelectorAll('.edit-btn').forEach(b => b.addEventListener('click', async (e) => {
+      const id = e.target.dataset.id;
+      // fetch current todo
+      const res = await fetch('/api/get_todos');
+      const todos = await res.json();
+      const task = todos.find(x => String(x.id) === String(id));
+      if (!task) return alert('Task not found');
+      const title = prompt('Edit task title', task.title);
+      if (title === null) return;
+      const notes = prompt('Edit notes', task.notes || '') || '';
+      const due = prompt('Edit due datetime (YYYY-MM-DDTHH:MM)', task.due_datetime ? new Date(task.due_datetime).toISOString().slice(0,16) : '');
+      const reminder = prompt('Remind before (minutes)', task.reminder_offset || 0);
+      // choose ringtone from available list name
+      const ringtones = await fetchRingtones();
+      const ringtone = prompt('Choose ringtone filename from available list (leave blank to keep current)\n' + ringtones.join('\n'), task.ringtone || '');
+      await fetch('/api/update_todo', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({id:id, title: title, notes: notes, due_datetime: due || null, reminder_offset: reminder || 0, ringtone: ringtone || task.ringtone})});
+      renderTodos();
+    }));
+  }
+  document.getElementById('todoForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const title = document.getElementById('todoTitle').value.trim();
+    const due = document.getElementById('todoDue').value || null;
+    const notes = document.getElementById('todoNotes').value || '';
+    const ringtone = document.getElementById('ringtoneSelect') ? document.getElementById('ringtoneSelect').value || null : null;
+    const reminderOffset = document.getElementById('reminderOffset') ? document.getElementById('reminderOffset').value || 0 : 0;
+    if (!title) return alert('Enter a title');
+
+    // if a file was selected, upload it first
+    const fileInput = document.getElementById('ringtoneFile');
+    let uploaded = null;
+    if (fileInput && fileInput.files && fileInput.files[0]) {
+      const fd = new FormData();
+      fd.append('ringtone', fileInput.files[0]);
+      try {
+        const r = await fetch('/api/upload_ringtone', {method:'POST', body: fd});
+        if (r.ok) {
+          const jr = await r.json();
+          uploaded = jr.filename || jr.url || null;
+        }
+      } catch (err) { console.error('Ringtone upload failed', err); }
+    }
+
+    const payload = {title, notes, due_datetime: due, ringtone: uploaded || ringtone, reminder_offset: reminderOffset};
+    await fetch('/api/add_todo', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)});
+    document.getElementById('todoTitle').value = '';
+    document.getElementById('todoDue').value = '';
+    document.getElementById('todoNotes').value = '';
+    if (document.getElementById('ringtoneFile')) document.getElementById('ringtoneFile').value = '';
+    if (document.getElementById('reminderOffset')) document.getElementById('reminderOffset').value = '';
+    renderTodos();
+  });
+
+  // request notification permission
+  if (window.Notification && Notification.permission !== 'granted') {
+    try { Notification.requestPermission(); } catch (e) {}
+  }
+
+  // initial render
+  // load ringtones then render todos
+  fetchRingtones().then(() => renderTodos());
+});
+</script>
+{% endblock %}

@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Progress</h2>
+<div class="card">
+  <p>Weekly progress charts are shown here.</p>
+  <canvas id="progressChart" width="400" height="200"></canvas>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+<script>
+async function fetchWeekly() {
+  // For simplicity, we query each day's totals via /api endpoints (we only have get_diet and get_workouts).
+  // Here we'll gather last 7 days totals by calling get_diet/get_workouts sequentially.
+  const labels = [];
+  const intake = [];
+  const burn = [];
+  for (let i=6;i>=0;i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const dateStr = d.toISOString().slice(0,10);
+    labels.push(dateStr);
+    const dietRes = await fetch('/api/get_diet?date=' + dateStr);
+    const dietArr = dietRes.ok ? await dietRes.json() : [];
+    const intakeTotal = dietArr.reduce((s,x)=> s + (parseFloat(x.calories||0)), 0);
+    intake.push(intakeTotal);
+    const wRes = await fetch('/api/get_workouts?date=' + dateStr);
+    const wArr = wRes.ok ? await wRes.json() : [];
+    const burnTotal = wArr.reduce((s,x)=> s + (parseFloat(x.calories_burned||0)), 0);
+    burn.push(burnTotal);
+  }
+  return {labels,intake,burn};
+}
+
+document.addEventListener('DOMContentLoaded', async ()=>{
+  const data = await fetchWeekly();
+  const ctx = document.getElementById('progressChart').getContext('2d');
+  new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: data.labels,
+      datasets: [
+        { 
+          label: 'Calories Intake',
+          data: data.intake,
+          fill: true,
+          borderColor: '#2563eb',          // Bright Blue
+          backgroundColor: 'rgba(37, 99, 235, 0.1)',
+          borderWidth: 2,
+          tension: 0.4,
+          pointBackgroundColor: '#2563eb',
+          pointBorderColor: '#fff',
+          pointBorderWidth: 2,
+          pointRadius: 4
+        },
+        { 
+          label: 'Calories Burned',
+          data: data.burn,
+          fill: true,
+          borderColor: '#dc2626',          // Bright Red
+          backgroundColor: 'rgba(220, 38, 38, 0.1)',
+          borderWidth: 2,
+          tension: 0.4,
+          pointBackgroundColor: '#dc2626',
+          pointBorderColor: '#fff',
+          pointBorderWidth: 2,
+          pointRadius: 4
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        tooltip: {
+          mode: 'index',
+          intersect: false
+        }
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          ticks: {
+            callback: function(value) {
+              return value + ' kcal';
+            }
+          }
+        }
+      },
+      interaction: {
+        intersect: false,
+        mode: 'index'
+      }
+    }
+  });
+});
+</script>
+{% endblock %}

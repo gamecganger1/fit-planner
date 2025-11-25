@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>BMI Calculator</h2>
+<div class="card">
+  <form id="bmiForm">
+    <label>Height (cm) <input id="height" type="number" value="{{ user.height_cm or '' }}"></label>
+    <label>Weight (kg) <input id="weight" type="number" value="{{ user.weight_kg or '' }}"></label>
+    <label>Age (optional) <input id="age" type="number"></label>
+    <button class="btn" type="button" id="calcBtn">Calculate BMI</button>
+  </form>
+  <p id="bmiResult"></p>
+</div>
+
+<script>
+document.getElementById('calcBtn').addEventListener('click', () => {
+  const h = parseFloat(document.getElementById('height').value) / 100;
+  const w = parseFloat(document.getElementById('weight').value);
+  if (!h || !w) { alert('Enter height and weight'); return; }
+  const bmi = (w / (h*h));
+  let cat = '';
+  if (bmi < 18.5) cat = 'Underweight';
+  else if (bmi < 24.9) cat = 'Normal';
+  else if (bmi < 29.9) cat = 'Overweight';
+  else cat = 'Obese';
+  document.getElementById('bmiResult').textContent = `BMI: ${bmi.toFixed(2)} — ${cat}`;
+});
+</script>
+{% endblock %}
